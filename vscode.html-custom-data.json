@@ -224,7 +224,7 @@
         },
         {
           "name": "key",
-          "description": "Field that identifies a row across updates. Default: its position."
+          "description": "Field that identifies a row across updates. Default: its position. Rows that share a value each keep their own mark, matched in order."
         },
         {
           "name": "repeat",

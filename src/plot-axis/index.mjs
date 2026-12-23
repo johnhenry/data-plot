@@ -44,7 +44,8 @@ export default class PlotAxis extends PlotLayer {
       for (const value of scale.ticks(count)) {
         const at = String(Math.round(scale(value) * 1e4) / 1e4);
         if (this.hasAttribute("grid")) parts.push(span("plot-gridline", at));
-        parts.push(span("plot-tick", at, format(value)));
+        // Categories print as written: a year is not "2,024".
+        parts.push(span("plot-tick", at, scale.type === "band" ? String(value) : format(value)));
       }
     }
     const label = this.getAttribute("label");

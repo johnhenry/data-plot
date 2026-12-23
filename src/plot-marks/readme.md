@@ -69,7 +69,7 @@ the template; return `previous` to update it in place.
 | `y2` | `y2` | `string` | Field for the other end of a vertical range. Sets `--y2`, `--y-start`, and `--y-length`. |
 | `color` | `color` | `string` | Field for color. Sets `--color`. |
 | `size` | `size` | `string` | Field for size. Sets `--size` (0 … 1). |
-| `key` | `key` | `string` | Field that identifies a row across updates. Default: its position. |
+| `key` | `key` | `string` | Field that identifies a row across updates. Default: its position. Rows that share a value each keep their own mark, matched in order. |
 | `repeat` | `repeat` | `string` | Field with a count: the row is stamped that many times (a unit or waffle chart). Each copy gets `--index` and `--count`. |
 | `src` | `src` | `string` | `#id` of a `<table>`, `<datalist>`, or JSON `<script>` with this layer's own rows. Default: one inside it, else its plot's rows. |
 | `column-field` | `columnField` | `string` | Reads a grid table, as on `<data-plot>`. |
@@ -115,6 +115,9 @@ the template; return `previous` to update it in place.
 
 - Rows keep their element between draws, by `key` or else by position, and
   the position properties are registered, so a CSS transition animates
-  updates.
+  updates. Rows that share a `key` value each keep their own mark, matched
+  in order.
+- Adding, replacing, or removing the `<template>` rebuilds the marks.
+  Editing the content of a template already in place does not.
 - Alone (outside a plot), it has no positions, only `color`: a grid of
   glyphs or a waffle chart, laid out by your CSS.

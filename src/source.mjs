@@ -75,6 +75,7 @@ export class DataBinding {
   #source = null;
   #rows = null;
   #waiting = false;
+  #search = null;
 
   constructor(host, onChange) {
     this.#host = host;
@@ -128,6 +129,8 @@ export class DataBinding {
           this.connect();
           this.#onChange();
         }, { once: true });
+      } else if (!element && document.readyState !== "loading" && host.isConnected) {
+        this.#watchFor(spec.slice(1));
       }
     } else {
       element = host.querySelector(SOURCE);
@@ -153,7 +156,20 @@ export class DataBinding {
     if (element.parentElement === host) element.setAttribute("data-plot-source", "");
   }
 
+  // Waits for a `src` element that isn't in the page yet.
+  #watchFor(id) {
+    const root = this.#host.getRootNode();
+    this.#search = new MutationObserver(() => {
+      if (!(root.getElementById?.(id) ?? document.getElementById(id))) return;
+      this.connect();
+      this.#onChange();
+    });
+    for (const target of new Set([root, document])) this.#search.observe(target, { subtree: true, childList: true, attributes: true, attributeFilter: ["id"] });
+  }
+
   disconnect() {
+    this.#search?.disconnect();
+    this.#search = null;
     this.#subscription?.unsubscribe();
     this.#subscription = null;
     this.#source = null;

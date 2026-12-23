@@ -30,7 +30,8 @@ One rule, for the plot and for any layer with data of its own:
 
 1. `.data`, set from script, wins, until `src` changes or it's set to null.
 2. Else `src="#id"` names a `<table>`, `<datalist>`, or
-   `<script type="application/json">` in the page.
+   `<script type="application/json">` in the page. It may be added after
+   the element that reads it.
 3. Else one of those inside the element.
 4. Else a layer uses its plot's rows.
 
