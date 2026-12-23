@@ -42,6 +42,7 @@ source: no build step, no dependencies.
 - [Styling](#styling)
 - [Adding a new layer](#adding-a-new-layer)
 - [Not yet](#not-yet)
+- [Development](#development)
 - [Family](#family)
 - [License](#license)
 
@@ -213,6 +214,32 @@ plot-rule > span { position: absolute; inset-inline: 0; bottom: calc(var(--y) * 
 Time and log scales, areas, stacking, transforms (histograms, box plots,
 density, trends), pies, facets, and layouts for trees, flows, networks,
 and maps: see [docs/roadmap.md](docs/roadmap.md).
+
+## Development
+
+```bash
+npm ci
+npm test                                             # needs only Node
+npx playwright install chromium firefox webkit       # once
+npm run test:browser
+```
+
+Requirements:
+
+- **Node.js 26 or later, and npm** (`engines.node`; CI runs Node 26).
+  `npm test` needs nothing else.
+- **Playwright's Chromium, Firefox and WebKit**, for `npm run test:browser`.
+  `npm ci` installs `@playwright/test` but no browsers, so every browser test
+  fails to launch until the install command above has run. CI adds
+  `--with-deps`, which also installs the browsers' system libraries with the
+  system package manager. To run fewer engines, name them:
+  `npx playwright test --project chromium --project webkit`.
+- **Port 4749 free.** Playwright starts `scripts/serve.mjs` on it and
+  refuses a server that is already there. The server is started as
+  `PORT=4749 node scripts/serve.mjs`, which needs a POSIX shell.
+
+On NixOS the nixpkgs attribute is `playwright-driver.browsers` (through
+`PLAYWRIGHT_BROWSERS_PATH`, in place of `npx playwright install`).
 
 ## Family
 
