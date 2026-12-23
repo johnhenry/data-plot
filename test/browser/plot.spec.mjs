@@ -394,3 +394,71 @@ test("color-low and color-high set the ramp for marks and legend; --plot-ramp-lo
   await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
   expect(await page.$eval(".plot-dot", (el) => el.style.getPropertyValue("--color"))).toMatch(/, blue\)/);
 });
+
+const tick = (page) => page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
+
+test("removing a channel attribute removes the custom properties it set, and only those", async ({ page }) => {
+  await mount(page, `<data-plot>${TABLE}<plot-marks x="a" y="b" x2="b" color="g" size="a"><template><i style="--own: 1"></i></template></plot-marks></data-plot>`);
+  const names = ["--x", "--x2", "--x-start", "--x-length", "--y", "--color", "--size", "--own"];
+  await page.evaluate(() => {
+    for (const name of ["x", "x2", "y", "color", "size"]) document.querySelector("plot-marks").removeAttribute(name);
+  });
+  await tick(page);
+  expect(await vars(page, "i", names)).toEqual(Array(3).fill({ ...Object.fromEntries(names.map((n) => [n, ""])), "--own": "1" }));
+});
+
+test("a <template> added, replaced, or removed after the first draw rebuilds the marks", async ({ page }) => {
+  await mount(page, `<data-plot>${TABLE}<plot-marks x="a" y="b" key="name"></plot-marks></data-plot>`);
+  const counts = () => page.$eval("plot-marks", (el) => ["span.plot-dot", ":scope > b", ":scope > i"].map((s) => el.querySelectorAll(s).length));
+  const put = (html) =>
+    page.$eval("plot-marks", (el, html) => {
+      el.querySelector(":scope > template")?.remove();
+      if (!html) return;
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      el.prepend(template);
+    }, html);
+  await put('<b title="{name}"></b>');
+  await expect.poll(counts).toEqual([0, 3, 0]);
+  await put('<i title="{g}"></i>');
+  await expect.poll(counts).toEqual([0, 0, 3]);
+  expect(await page.$$eval("plot-marks > i", (els) => els.map((el) => el.title))).toEqual(["one", "two", "one"]);
+  await put("");
+  await expect.poll(counts).toEqual([3, 0, 0]);
+});
+
+test("x-type=\"band\" ticks print numeric categories as written", async ({ page }) => {
+  await mount(page, `<data-plot x-type="band"><table><thead><tr><th>year</th><th>n</th></tr></thead><tbody>
+    <tr><td>2024</td><td>1000</td></tr><tr><td>2025</td><td>2000</td></tr></tbody></table>
+    <plot-marks x="year" y="n"></plot-marks><plot-axis></plot-axis></data-plot>`);
+  await expect(page.locator(".plot-tick")).toHaveText(["2024", "2025"]);
+});
+
+test("rows that share a key each keep their own mark", async ({ page }) => {
+  await mount(page, `<data-plot>${TABLE}<plot-marks x="a" y="b" key="g"><template><i title="{name}"></i></template></plot-marks></data-plot>`);
+  const titles = () => page.$$eval("plot-marks > i", (els) => els.map((el) => el.title));
+  expect(await titles()).toEqual(["p", "q", "r"]);
+  const before = await page.$$("plot-marks > i");
+  await page.evaluate(() => (document.querySelector("tbody td:nth-child(2)").textContent = "2"));
+  await expect.poll(() => vars(page, "plot-marks > i", ["--x"])).toEqual([{ "--x": "0" }, { "--x": "0.375" }, { "--x": "1" }]); // the domain re-fits to 2…10
+  for (const [i, mark] of before.entries()) expect(await mark.evaluate((el, i) => el === document.querySelectorAll("plot-marks > i")[i], i)).toBe(true);
+});
+
+test("src=\"#id\" picks up a source added to the page later", async ({ page }) => {
+  await mount(page, `<data-plot src="#late"><plot-marks x="a" y="b"></plot-marks></data-plot><plot-marks src="#later" color="a"></plot-marks>`);
+  await page.waitForLoadState("load");
+  await page.evaluate((html) => {
+    const holder = document.body.appendChild(document.createElement("div"));
+    holder.innerHTML = html.replace("<table>", '<table id="late">');
+    // An id given after insertion counts too.
+    const script = holder.appendChild(document.createElement("script"));
+    script.type = "application/json";
+    script.textContent = '[{"a": 1}, {"a": 2}]';
+    script.id = "later";
+  }, TABLE);
+  await expect(page.locator("data-plot .plot-dot")).toHaveCount(3);
+  await expect(page.locator("body > plot-marks .plot-dot")).toHaveCount(2);
+  // And the late source is followed like any other.
+  await page.evaluate(() => document.querySelector("#late tbody tr:last-child").remove());
+  await expect(page.locator("data-plot .plot-dot")).toHaveCount(2);
+});

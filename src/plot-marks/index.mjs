@@ -40,7 +40,7 @@ const OBSERVED = [...Object.keys(ATTRIBUTES), "aria-label", "aria-labelledby"];
  * @attr {string} y2 - Field for the other end of a vertical range. Sets `--y2`, `--y-start`, and `--y-length`.
  * @attr {string} color - Field for color. Sets `--color`.
  * @attr {string} size - Field for size. Sets `--size` (0 … 1).
- * @attr {string} key - Field that identifies a row across updates. Default: its position.
+ * @attr {string} key - Field that identifies a row across updates. Default: its position. Rows that share a value each keep their own mark, matched in order.
  * @attr {string} repeat - Field with a count: the row is stamped that many times (a unit or waffle chart). Each copy gets `--index` and `--count`.
  * @attr {string} src - `#id` of a `<table>`, `<datalist>`, or JSON `<script>` with this layer's own rows. Default: one inside it, else its plot's rows.
  * @attr {string} column-field - Reads a grid table, as on `<data-plot>`.
@@ -67,11 +67,30 @@ export default class PlotMarks extends DataLayer {
 
   #marks = new Map();
   #builder = null;
+  // The <template> the current marks were stamped from.
+  #template = null;
+  #templates = null;
+  // The custom properties set on each mark, with the values written.
+  #written = new WeakMap();
 
   constructor() {
     super();
     // Properties assigned before this element was defined.
     upgradeProperties(this);
+  }
+
+  connectedCallback() {
+    // A <template> arriving or leaving changes what the marks are.
+    this.#templates ??= new MutationObserver((records) => {
+      if (records.some((record) => [...record.addedNodes, ...record.removedNodes].some((node) => node.localName === "template"))) this.requestRender();
+    });
+    this.#templates.observe(this, { childList: true });
+    super.connectedCallback();
+  }
+
+  disconnectedCallback() {
+    this.#templates?.disconnect();
+    super.disconnectedCallback();
   }
 
   /** @protected */
@@ -104,8 +123,20 @@ export default class PlotMarks extends DataLayer {
     const fields = Object.fromEntries(CHANNELS.map((channel) => [channel, this.getAttribute(channel)]));
     const keyField = this.getAttribute("key");
     const repeatField = this.getAttribute("repeat");
+    if (!this.#builder && template !== this.#template) {
+      for (const element of this.#marks.values()) element.remove();
+      this.#marks.clear();
+      this.#template = template;
+    }
+    // Rows that share a key are told apart by their order among themselves.
+    const shared = new Map();
     const copies = rows.flatMap((row, index) => {
-      const base = keyField ? row[keyField] : index;
+      let base = keyField ? row[keyField] : index;
+      if (keyField) {
+        const nth = shared.get(base) ?? 0;
+        shared.set(base, nth + 1);
+        if (nth) base = `${base}\u0001${nth}`;
+      }
       if (!repeatField) return [{ row, key: base }];
       const count = Math.max(0, Math.floor(Number(row[repeatField]) || 0));
       return Array.from({ length: count }, (_, i) => ({ row, key: `${base}\u0000${i}`, index: i, count }));
@@ -146,7 +177,14 @@ export default class PlotMarks extends DataLayer {
 
   #place(mark, row, fields, scales, repeat) {
     const style = mark.style;
-    const set = (property, value) => (Number.isFinite(value) ? style.setProperty(property, String(Math.round(value * 1e4) / 1e4)) : style.removeProperty(property));
+    const before = this.#written.get(mark);
+    const written = new Map();
+    const write = (property, value) => {
+      style.setProperty(property, value);
+      // As the browser stores it, to compare against later.
+      written.set(property, style.getPropertyValue(property));
+    };
+    const set = (property, value) => (Number.isFinite(value) ? write(property, String(Math.round(value * 1e4) / 1e4)) : style.removeProperty(property));
     if (fields.x && scales.x) {
       set("--x", scales.x(row[fields.x]));
       set("--bandwidth", scales.x.bandwidth || NaN);
@@ -168,7 +206,12 @@ export default class PlotMarks extends DataLayer {
       set("--count", repeat.count);
     }
     if (fields.size && scales.size) set("--size", scales.size(row[fields.size]));
-    if (fields.color && scales.color) style.setProperty("--color", scales.color(row[fields.color]));
+    if (fields.color && scales.color) write("--color", scales.color(row[fields.color]));
+    // Drop what an earlier draw set and this one didn't, unless the page has since changed it.
+    for (const [property, value] of before ?? []) {
+      if (!written.has(property) && style.getPropertyValue(property) === value) style.removeProperty(property);
+    }
+    this.#written.set(mark, written);
   }
 }
 

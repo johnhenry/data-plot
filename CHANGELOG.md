@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Fix: removing `x`, `y`, `x2`, `y2`, `color`, `size`, or `repeat` from
+  `<plot-marks>` now removes the custom properties it had set on the marks.
+- Fix: a `<template>` added, replaced, or removed after the first draw now
+  rebuilds the marks.
+- Fix: banded axis ticks print categories as written (`2024`, not `2,024`).
+  Fixes #9.
+- Fix: rows that share a `key` value each get a mark; all but the first were
+  dropped.
+- Fix: a `src="#id"` source added to the page after it has loaded is now
+  picked up.
+
 ## 0.2.0 — band and categorical overrides, themeable ramp (2026-10-20)
 
 - `x-type` / `y-type` on `<data-plot>`: `band` makes numeric codes (years as

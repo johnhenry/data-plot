@@ -1620,6 +1620,30 @@
               "default": "null"
             },
             {
+              "kind": "field",
+              "name": "#template",
+              "privacy": "private",
+              "type": {
+                "text": "null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#templates",
+              "privacy": "private",
+              "type": {
+                "text": "null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#written",
+              "privacy": "private",
+              "default": "new WeakMap()"
+            },
+            {
               "kind": "method",
               "name": "channels",
               "description": "The channels this layer reads (`x`, `x2`, `y`, `y2`, `color`, `size`), so the plot builds scales for them.",
@@ -1935,7 +1959,7 @@
               "type": {
                 "text": "string"
               },
-              "description": "Field that identifies a row across updates. Default: its position.",
+              "description": "Field that identifies a row across updates. Default: its position. Rows that share a value each keep their own mark, matched in order.",
               "name": "key"
             },
             {

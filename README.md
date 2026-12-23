@@ -117,7 +117,8 @@ Every element that takes data follows one rule:
 
 1. **`.data`**, set from script, wins, until `src` changes or it's set to
    null.
-2. Else **`src="#id"`** names a source in the page.
+2. Else **`src="#id"`** names a source in the page. It may be added after
+   the element that reads it.
 3. Else a **source inside the element**.
 4. Else a layer uses **its plot's rows**. (A layer with its own rows still
    draws on the plot's scales, which cover every layer's rows.)
