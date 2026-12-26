@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Types for `global.mjs`.** `import * as x from "@johnhenry/data-plot/global.mjs"`
+  and `await import("@johnhenry/data-plot/global.mjs")` were an error in strict
+  TypeScript, because the module had no declarations. It has them now, and
+  importing it alone also types `document.querySelector("data-plot")`. Fixes
+  #14.
+
 ## 0.2.1 — stale marks, late templates and sources (2026-12-26)
 
 Fixes only. Nothing to change in a page; a chart whose rows share a `key`
