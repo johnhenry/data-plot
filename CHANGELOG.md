@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — stale marks, late templates and sources (2026-12-26)
+
+Fixes only. Nothing to change in a page; a chart whose rows share a `key`
+value now draws the marks that were missing.
 
 - Fix: removing `x`, `y`, `x2`, `y2`, `color`, `size`, or `repeat` from
   `<plot-marks>` now removes the custom properties it had set on the marks.
