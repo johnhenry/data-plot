@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 — types for global.mjs (2026-12-26)
 
 - **Types for `global.mjs`.** `import * as x from "@johnhenry/data-plot/global.mjs"`
   and `await import("@johnhenry/data-plot/global.mjs")` were an error in strict
   TypeScript, because the module had no declarations. It has them now, and
   importing it alone also types `document.querySelector("data-plot")`. Fixes
   #14.
+- **Upgrading:** nothing to change. If you wrote your own `declare module` for
+  `global.mjs`, you can remove it.
 
 ## 0.2.1 — stale marks, late templates and sources (2026-12-26)
 
