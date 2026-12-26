@@ -75,12 +75,15 @@ const report = (file, ref, why) =>
   problems.push(`${relative(ROOT, file)}: ${ref} -- ${why}`);
 
 const files = await walk(ROOT);
+// Tests on a path look at the part inside the repo ("src/…"), so that the
+// folder the repo is checked out in (~/src/…) doesn't matter.
+const inRepo = (file) => relative(ROOT, file).replaceAll("\\", "/");
 
 // 1. Code/HTML references.
 const CODE_REF =
   /(?:\bimport\s*(?:[^"'`;]*?\bfrom\s*)?|\bimport\(\s*|\bexport\s[^"'`;]*?\bfrom\s*|\b(?:src|href)\s*=\s*)["']([^"'`${}]+)["']/g;
 for (const file of files.filter((f) => /\.(mjs|html?)$/.test(f))) {
-  if (!/\/(src|demo|examples)\//.test(file)) continue;
+  if (!/(^|\/)(src|demo|examples)\//.test(inRepo(file))) continue;
   const text = await readFile(file, "utf8");
   for (const [, ref] of text.matchAll(CODE_REF)) {
     if (isExternal(ref) || !/^\.{1,2}\//.test(ref)) continue;
@@ -129,7 +132,7 @@ for (const file of files.filter((f) => /\.(md|mjs|html?)$/.test(f))) {
 // 4. Element README structure: every README with a generated API block
 // (i.e. every custom element) reads Usage first, then its guide sections,
 // then the API, and ends with Notes when it has them.
-for (const file of files.filter((f) => f.endsWith("readme.md") && /\/src\//.test(f))) {
+for (const file of files.filter((f) => f.endsWith("readme.md") && inRepo(f).startsWith("src/"))) {
   const text = await readFile(file, "utf8");
   if (!text.includes("<!-- api:start")) continue;
   const headings = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
